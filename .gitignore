@@ -1,0 +1,12 @@
+target/
+*.log
+.env
+.env.*
+!.env.example
+
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+tmp/

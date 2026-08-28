@@ -1,0 +1,80 @@
+@baseUrl = http://localhost:18080
+
+### 1. Listar todos los pacientes
+# Esperado: 200 OK
+GET {{baseUrl}}/api/pacientes
+Accept: application/json
+
+###
+
+### 2. Buscar paciente por DNI
+# Esperado: 200 OK si el DNI 87654321 existe
+GET {{baseUrl}}/api/pacientes/dni/87654321
+Accept: application/json
+
+###
+
+### 3. Registrar paciente
+# Esperado: 201 Created
+# Cambie el DNI si vuelve a ejecutar esta petición después de registrar al paciente.
+POST {{baseUrl}}/api/pacientes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dni": "72584931",
+  "nombre": "Ana Torres",
+  "fechaNacimiento": "2004-03-15",
+  "hemoglobina": 12.4
+}
+
+###
+
+### 4. Error 400 - fecha de nacimiento futura
+# Esperado: 400 Bad Request
+POST {{baseUrl}}/api/pacientes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dni": "72584932",
+  "nombre": "Paciente Futuro",
+  "fechaNacimiento": "2099-01-01",
+  "hemoglobina": 11.5
+}
+
+###
+
+### 5. Error 400 - fecha de nacimiento faltante
+# Esperado: 400 Bad Request
+POST {{baseUrl}}/api/pacientes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dni": "72584933",
+  "nombre": "Paciente Sin Fecha",
+  "hemoglobina": 11.5
+}
+
+###
+
+### 6. Error 404 - DNI inexistente
+# Esperado: 404 Not Found
+GET {{baseUrl}}/api/pacientes/dni/99999999
+Accept: application/json
+
+###
+
+### 7. Error 409 - DNI duplicado
+# Esperado: 409 Conflict si el DNI 87654321 ya está registrado
+POST {{baseUrl}}/api/pacientes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dni": "87654321",
+  "nombre": "Paciente Duplicado",
+  "fechaNacimiento": "2000-01-01",
+  "hemoglobina": 12.0
+}
