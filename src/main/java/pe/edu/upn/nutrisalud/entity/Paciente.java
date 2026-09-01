@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
@@ -14,6 +15,10 @@ import java.time.LocalDate;
 import java.time.Period;
 
 @Entity
+@NamedQuery(
+        name = "Paciente.buscarPorHemoglobinaMenorA",
+        query = "SELECT p FROM Paciente p WHERE p.hemoglobina < :valor"
+)
 @Table(
         name = "pacientes",
         uniqueConstraints = @UniqueConstraint(name = "uk_pacientes_dni", columnNames = "dni")

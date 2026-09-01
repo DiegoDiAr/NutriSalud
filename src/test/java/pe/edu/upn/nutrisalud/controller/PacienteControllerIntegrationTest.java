@@ -17,8 +17,10 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -147,5 +149,93 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes/dni/00000000"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getPorIdDevuelve200CuandoExiste() throws Exception {
+        Paciente paciente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        when(pacienteService.buscarPorId(1L)).thenReturn(Optional.of(paciente));
+
+        mockMvc.perform(get("/api/pacientes/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.dni").value("74859632"));
+    }
+
+    @Test
+    void getPorIdDevuelve404CuandoNoExiste() throws Exception {
+        when(pacienteService.buscarPorId(99L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/pacientes/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void putPacienteExistenteDevuelve200YConservaIdDeRuta() throws Exception {
+        Paciente actualizado = new Paciente(1L, "74859633", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        when(pacienteService.actualizarPaciente(org.mockito.ArgumentMatchers.eq(1L), any(Paciente.class)))
+                .thenReturn(Optional.of(actualizado));
+
+        mockMvc.perform(put("/api/pacientes/1")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "id": 999,
+                                  "dni": "74859633",
+                                  "nombre": "Maria Actualizada",
+                                  "fechaNacimiento": "2016-08-26",
+                                  "hemoglobina": 12.1
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.nombre").value("Maria Actualizada"));
+    }
+
+    @Test
+    void putPacienteInexistenteDevuelve404() throws Exception {
+        when(pacienteService.actualizarPaciente(org.mockito.ArgumentMatchers.eq(99L), any(Paciente.class)))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/pacientes/99")
+                        .contentType("application/json")
+                        .content(PACIENTE_VALIDO))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletePacienteExistenteDevuelve204() throws Exception {
+        when(pacienteService.eliminarPaciente(1L)).thenReturn(true);
+
+        mockMvc.perform(delete("/api/pacientes/1"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void deletePacienteInexistenteDevuelve404() throws Exception {
+        when(pacienteService.eliminarPaciente(99L)).thenReturn(false);
+
+        mockMvc.perform(delete("/api/pacientes/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void buscarPorNombreDevuelveResultadoDeConsultaJpql() throws Exception {
+        Paciente paciente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        when(pacienteService.buscarPorNombre("Maria")).thenReturn(List.of(paciente));
+
+        mockMvc.perform(get("/api/pacientes/buscar").param("nombre", "Maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Maria Lopez"));
+    }
+
+    @Test
+    void buscarPorHemoglobinaDevuelveResultadoDeNamedQuery() throws Exception {
+        Paciente paciente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        when(pacienteService.buscarPorHemoglobinaMenorA(12.0)).thenReturn(List.of(paciente));
+
+        mockMvc.perform(get("/api/pacientes/hemoglobina-menor-a").param("valor", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].hemoglobina").value(10.5));
     }
 }

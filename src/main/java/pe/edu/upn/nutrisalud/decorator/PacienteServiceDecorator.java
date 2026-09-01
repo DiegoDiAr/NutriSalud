@@ -25,7 +25,32 @@ public abstract class PacienteServiceDecorator implements PacienteService {
     }
 
     @Override
+    public Optional<Paciente> buscarPorId(Long id) {
+        return servicioDecorado.buscarPorId(id);
+    }
+
+    @Override
+    public Optional<Paciente> actualizarPaciente(Long id, Paciente paciente) {
+        return servicioDecorado.actualizarPaciente(id, paciente);
+    }
+
+    @Override
+    public boolean eliminarPaciente(Long id) {
+        return servicioDecorado.eliminarPaciente(id);
+    }
+
+    @Override
     public Optional<Paciente> buscarPorDni(String dni) {
         return servicioDecorado.buscarPorDni(dni);
+    }
+
+    @Override
+    public List<Paciente> buscarPorNombre(String texto) {
+        return servicioDecorado.buscarPorNombre(texto);
+    }
+
+    @Override
+    public List<Paciente> buscarPorHemoglobinaMenorA(Double valor) {
+        return servicioDecorado.buscarPorHemoglobinaMenorA(valor);
     }
 }

@@ -15,8 +15,11 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -81,5 +84,102 @@ class PacienteServiceImplTest {
 
         assertEquals(Optional.of(paciente), resultado);
         verify(pacienteRepository).findByDni("74859632");
+    }
+
+    @Test
+    void buscarPorIdDevuelvePacienteExistente() {
+        Paciente paciente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        when(pacienteRepository.findById(1L)).thenReturn(Optional.of(paciente));
+
+        assertEquals(Optional.of(paciente), pacienteService.buscarPorId(1L));
+        verify(pacienteRepository).findById(1L);
+    }
+
+    @Test
+    void buscarPorIdDevuelveVacioCuandoNoExiste() {
+        when(pacienteRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertTrue(pacienteService.buscarPorId(99L).isEmpty());
+    }
+
+    @Test
+    void actualizarPacienteExistenteMantieneIdYUsaFactory() {
+        Paciente existente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        Paciente recibido = new Paciente(999L, " 74859633 ", " Maria Actualizada ", FECHA_NACIMIENTO, 12.1);
+        Paciente normalizado = new Paciente(null, "74859633", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        when(pacienteRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(pacienteFactory.crearPaciente(" 74859633 ", " Maria Actualizada ", FECHA_NACIMIENTO, 12.1))
+                .thenReturn(normalizado);
+        when(pacienteRepository.findByDni("74859633")).thenReturn(Optional.empty());
+        when(pacienteRepository.save(existente)).thenReturn(existente);
+
+        Optional<Paciente> resultado = pacienteService.actualizarPaciente(1L, recibido);
+
+        assertTrue(resultado.isPresent());
+        assertEquals(1L, resultado.orElseThrow().getId());
+        assertEquals("74859633", resultado.orElseThrow().getDni());
+        assertEquals("Maria Actualizada", resultado.orElseThrow().getNombre());
+        verify(pacienteRepository).save(existente);
+    }
+
+    @Test
+    void actualizarPacienteInexistenteNoGuardaNiCreaRegistro() {
+        Paciente recibido = new Paciente(null, "74859633", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        when(pacienteRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertTrue(pacienteService.actualizarPaciente(99L, recibido).isEmpty());
+        verify(pacienteFactory, never()).crearPaciente(any(), any(), any(), any());
+        verify(pacienteRepository, never()).save(any(Paciente.class));
+    }
+
+    @Test
+    void actualizarPacienteRechazaDniDeOtroRegistro() {
+        Paciente existente = new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5);
+        Paciente recibido = new Paciente(null, "87654321", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        Paciente normalizado = new Paciente(null, "87654321", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        Paciente otroPaciente = new Paciente(2L, "87654321", "Otro Paciente", FECHA_NACIMIENTO, 11.0);
+        when(pacienteRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(pacienteFactory.crearPaciente("87654321", "Maria Actualizada", FECHA_NACIMIENTO, 12.1))
+                .thenReturn(normalizado);
+        when(pacienteRepository.findByDni("87654321")).thenReturn(Optional.of(otroPaciente));
+
+        assertThrows(DniDuplicadoException.class, () -> pacienteService.actualizarPaciente(1L, recibido));
+        verify(pacienteRepository, never()).save(any(Paciente.class));
+    }
+
+    @Test
+    void eliminarPacienteExistenteUsaExistsByIdYDeleteById() {
+        when(pacienteRepository.existsById(1L)).thenReturn(true);
+
+        assertTrue(pacienteService.eliminarPaciente(1L));
+        verify(pacienteRepository).deleteById(1L);
+    }
+
+    @Test
+    void eliminarPacienteInexistenteNoEjecutaDeleteById() {
+        when(pacienteRepository.existsById(99L)).thenReturn(false);
+
+        assertFalse(pacienteService.eliminarPaciente(99L));
+        verify(pacienteRepository, never()).deleteById(99L);
+    }
+
+    @Test
+    void buscarPorNombreUsaConsultaJpqlConTextoNormalizado() {
+        List<Paciente> pacientes = List.of(
+                new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5));
+        when(pacienteRepository.buscarPorNombre("Maria")).thenReturn(pacientes);
+
+        assertSame(pacientes, pacienteService.buscarPorNombre("  Maria  "));
+        verify(pacienteRepository).buscarPorNombre("Maria");
+    }
+
+    @Test
+    void buscarPorHemoglobinaUsaNamedQueryDelRepository() {
+        List<Paciente> pacientes = List.of(
+                new Paciente(1L, "74859632", "Maria Lopez", FECHA_NACIMIENTO, 10.5));
+        when(pacienteRepository.buscarPorHemoglobinaMenorA(12.0)).thenReturn(pacientes);
+
+        assertSame(pacientes, pacienteService.buscarPorHemoglobinaMenorA(12.0));
+        verify(pacienteRepository).buscarPorHemoglobinaMenorA(12.0);
     }
 }

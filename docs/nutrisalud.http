@@ -1,36 +1,89 @@
 @baseUrl = http://localhost:18080
+@pacienteId = 1
+@dni = 76486279
 
-### 1. Listar todos los pacientes
+### 1. Crear paciente
+# Esperado: 201 Created
+# Copie el id de la respuesta en la variable pacienteId.
+# Cambie el DNI si vuelve a ejecutar esta petición.
+POST {{baseUrl}}/api/pacientes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dni": "{{dni}}",
+  "nombre": "Diego Diaz",
+  "fechaNacimiento": "2005-04-30",
+  "hemoglobina": 12.4
+}
+
+###
+
+### 2. Listar pacientes
 # Esperado: 200 OK
 GET {{baseUrl}}/api/pacientes
 Accept: application/json
 
 ###
 
-### 2. Buscar paciente por DNI
-# Esperado: 200 OK si el DNI 87654321 existe
-GET {{baseUrl}}/api/pacientes/dni/87654321
+### 3. Consultar paciente por ID
+# Esperado: 200 OK si pacienteId existe
+GET {{baseUrl}}/api/pacientes/{{pacienteId}}
 Accept: application/json
 
 ###
 
-### 3. Registrar paciente
-# Esperado: 201 Created
-# Cambie el DNI si vuelve a ejecutar esta petición después de registrar al paciente.
-POST {{baseUrl}}/api/pacientes
+### 4. Actualizar paciente
+# Esperado: 200 OK; el id se conserva
+PUT {{baseUrl}}/api/pacientes/{{pacienteId}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "dni": "72584931",
-  "nombre": "Ana Torres",
-  "fechaNacimiento": "2004-03-15",
-  "hemoglobina": 12.4
+  "dni": "{{dni}}",
+  "nombre": "Diego Diaz Actualizado",
+  "fechaNacimiento": "2005-04-30",
+  "hemoglobina": 12.8
 }
 
 ###
 
-### 4. Error 400 - fecha de nacimiento futura
+### 5. Buscar paciente por DNI
+# Esperado: 200 OK si el DNI existe
+GET {{baseUrl}}/api/pacientes/dni/{{dni}}
+Accept: application/json
+
+###
+
+### 6. Buscar pacientes por nombre con JPQL
+# Esperado: 200 OK y coincidencias parciales sin distinguir mayúsculas
+GET {{baseUrl}}/api/pacientes/buscar?nombre=Diego
+Accept: application/json
+
+###
+
+### 7. Consultar Named Query por hemoglobina
+# Esperado: 200 OK y pacientes con hemoglobina menor a 13
+GET {{baseUrl}}/api/pacientes/hemoglobina-menor-a?valor=13
+Accept: application/json
+
+###
+
+### 8. Eliminar paciente
+# Esperado: 204 No Content si pacienteId existe
+DELETE {{baseUrl}}/api/pacientes/{{pacienteId}}
+Accept: application/json
+
+###
+
+### 9. Error 404 - ID inexistente
+# Esperado: 404 Not Found
+GET {{baseUrl}}/api/pacientes/999999
+Accept: application/json
+
+###
+
+### 10. Error 400 - fecha de nacimiento futura
 # Esperado: 400 Bad Request
 POST {{baseUrl}}/api/pacientes
 Content-Type: application/json
@@ -45,7 +98,7 @@ Accept: application/json
 
 ###
 
-### 5. Error 400 - fecha de nacimiento faltante
+### 11. Error 400 - fecha de nacimiento faltante
 # Esperado: 400 Bad Request
 POST {{baseUrl}}/api/pacientes
 Content-Type: application/json
@@ -59,21 +112,21 @@ Accept: application/json
 
 ###
 
-### 6. Error 404 - DNI inexistente
+### 12. Error 404 - DNI inexistente
 # Esperado: 404 Not Found
 GET {{baseUrl}}/api/pacientes/dni/99999999
 Accept: application/json
 
 ###
 
-### 7. Error 409 - DNI duplicado
-# Esperado: 409 Conflict si el DNI 87654321 ya está registrado
+### 13. Error 409 - DNI duplicado
+# Esperado: 409 Conflict si ya se ejecutó la creación del punto 1
 POST {{baseUrl}}/api/pacientes
 Content-Type: application/json
 Accept: application/json
 
 {
-  "dni": "87654321",
+  "dni": "{{dni}}",
   "nombre": "Paciente Duplicado",
   "fechaNacimiento": "2000-01-01",
   "hemoglobina": 12.0

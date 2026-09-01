@@ -8,6 +8,7 @@ import pe.edu.upn.nutrisalud.exception.PacienteInvalidoException;
 import pe.edu.upn.nutrisalud.service.PacienteService;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Primary
 @Service
@@ -20,6 +21,17 @@ public class PacienteValidationDecorator extends PacienteServiceDecorator {
 
     @Override
     public Paciente registrarPaciente(Paciente paciente) {
+        validarPaciente(paciente);
+        return super.registrarPaciente(paciente);
+    }
+
+    @Override
+    public Optional<Paciente> actualizarPaciente(Long id, Paciente paciente) {
+        validarPaciente(paciente);
+        return super.actualizarPaciente(id, paciente);
+    }
+
+    private void validarPaciente(Paciente paciente) {
         if (paciente == null
                 || paciente.getDni() == null
                 || paciente.getDni().isBlank()
@@ -31,7 +43,5 @@ public class PacienteValidationDecorator extends PacienteServiceDecorator {
                 || paciente.getHemoglobina() <= 0) {
             throw new PacienteInvalidoException("Datos del paciente no válidos");
         }
-
-        return super.registrarPaciente(paciente);
     }
 }

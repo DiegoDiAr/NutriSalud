@@ -67,4 +67,22 @@ class PacienteValidationDecoratorTest {
 
         assertEquals(Optional.of(paciente), decorator.buscarPorDni("74859632"));
     }
+
+    @Test
+    void actualizacionValidaSeDelegaAlServicioBase() {
+        Paciente recibido = new Paciente(null, "74859633", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        Paciente actualizado = new Paciente(1L, "74859633", "Maria Actualizada", FECHA_NACIMIENTO, 12.1);
+        when(servicioDecorado.actualizarPaciente(1L, recibido)).thenReturn(Optional.of(actualizado));
+
+        assertEquals(Optional.of(actualizado), decorator.actualizarPaciente(1L, recibido));
+    }
+
+    @Test
+    void actualizacionConFechaFuturaNoLlegaAlServicioDecorado() {
+        Paciente invalido = new Paciente(
+                null, "87654321", "Paciente Futuro", LocalDate.now().plusDays(1), 11.5);
+
+        assertThrows(PacienteInvalidoException.class, () -> decorator.actualizarPaciente(1L, invalido));
+        verify(servicioDecorado, never()).actualizarPaciente(1L, invalido);
+    }
 }
