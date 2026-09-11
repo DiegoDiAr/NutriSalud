@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -129,7 +130,8 @@ class PacienteServiceImplTest {
 
         assertTrue(pacienteService.actualizarPaciente(99L, recibido).isEmpty());
         verify(pacienteFactory, never()).crearPaciente(any(), any(), any(), any());
-        verify(pacienteRepository, never()).save(any(Paciente.class));
+        verify(pacienteRepository).findById(99L);
+        verifyNoMoreInteractions(pacienteRepository);
     }
 
     @Test
@@ -144,7 +146,9 @@ class PacienteServiceImplTest {
         when(pacienteRepository.findByDni("87654321")).thenReturn(Optional.of(otroPaciente));
 
         assertThrows(DniDuplicadoException.class, () -> pacienteService.actualizarPaciente(1L, recibido));
-        verify(pacienteRepository, never()).save(any(Paciente.class));
+        verify(pacienteRepository).findById(1L);
+        verify(pacienteRepository).findByDni("87654321");
+        verifyNoMoreInteractions(pacienteRepository);
     }
 
     @Test

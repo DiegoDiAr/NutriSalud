@@ -1,108 +1,188 @@
 @baseUrl = http://localhost:18080
 @pacienteId = 1
 @dni = 76486279
+@tokenSalud = {{loginSalud.response.body.$.data.token}}
+@tokenCiudadano = {{loginCiudadano.response.body.$.data.token}}
+@pacienteCreadoId = {{crearPaciente.response.body.$.data.id}}
 
-### 1. Crear paciente
-# Esperado: 201 Created
-# Copie el id de la respuesta en la variable pacienteId.
-# Cambie el DNI si vuelve a ejecutar esta petición.
-POST {{baseUrl}}/api/pacientes
+### 1. Login PERSONAL_SALUD
+# Las contraseñas se solicitan al enviar; no se guardan en este archivo.
+# Use la elegida al ejecutar scripts/start-dev.ps1.
+# @prompt saludPassword
+# @name loginSalud
+POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
-Accept: application/json
 
 {
-  "dni": "{{dni}}",
-  "nombre": "Diego Diaz",
-  "fechaNacimiento": "2005-04-30",
-  "hemoglobina": 12.4
+  "username": "salud.demo",
+  "password": "{{saludPassword}}"
 }
 
-###
+### 2. Login CIUDADANO
+# Esperado: 200 success; también puede autenticarse.
+# @prompt ciudadanoPassword
+# @name loginCiudadano
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
 
-### 2. Listar pacientes
-# Esperado: 200 OK
+{
+  "username": "ciudadano.demo",
+  "password": "{{ciudadanoPassword}}"
+}
+
+### 3. GET protegido sin token -> 401 fail
 GET {{baseUrl}}/api/pacientes
 Accept: application/json
 
-###
-
-### 3. Consultar paciente por ID
-# Esperado: 200 OK si pacienteId existe
-GET {{baseUrl}}/api/pacientes/{{pacienteId}}
+### 4. GET con PERSONAL_SALUD -> 200 success
+GET {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
 Accept: application/json
 
-###
-
-### 4. Actualizar paciente
-# Esperado: 200 OK; el id se conserva
-PUT {{baseUrl}}/api/pacientes/{{pacienteId}}
+### 5. POST con PERSONAL_SALUD -> 201 success + Location
+# Cambie @dni por uno libre antes de la demostración.
+# El id se reutiliza automáticamente en PUT y DELETE.
+# @name crearPaciente
+POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
 Content-Type: application/json
-Accept: application/json
 
 {
   "dni": "{{dni}}",
-  "nombre": "Diego Diaz Actualizado",
-  "fechaNacimiento": "2005-04-30",
+  "nombre": "Paciente Demo Semana 5",
+  "fechaNacimiento": "2016-04-30",
+  "hemoglobina": 12.4
+}
+
+### 6. PUT con PERSONAL_SALUD -> 200 success
+PUT {{baseUrl}}/api/pacientes/{{pacienteCreadoId}}
+Authorization: Bearer {{tokenSalud}}
+Content-Type: application/json
+
+{
+  "dni": "{{dni}}",
+  "nombre": "Paciente Demo Actualizado",
+  "fechaNacimiento": "2016-04-30",
   "hemoglobina": 12.8
 }
 
-###
-
-### 5. Buscar paciente por DNI
-# Esperado: 200 OK si el DNI existe
-GET {{baseUrl}}/api/pacientes/dni/{{dni}}
+### 7. DELETE con PERSONAL_SALUD -> 200 success
+# Elimina exclusivamente el registro creado en el paso 5.
+DELETE {{baseUrl}}/api/pacientes/{{pacienteCreadoId}}
+Authorization: Bearer {{tokenSalud}}
 Accept: application/json
 
-###
-
-### 6. Buscar pacientes por nombre con JPQL
-# Esperado: 200 OK y coincidencias parciales sin distinguir mayúsculas
-GET {{baseUrl}}/api/pacientes/buscar?nombre=Diego
-Accept: application/json
-
-###
-
-### 7. Consultar Named Query por hemoglobina
-# Esperado: 200 OK y pacientes con hemoglobina menor a 13
-GET {{baseUrl}}/api/pacientes/hemoglobina-menor-a?valor=13
-Accept: application/json
-
-###
-
-### 8. Eliminar paciente
-# Esperado: 204 No Content si pacienteId existe
-DELETE {{baseUrl}}/api/pacientes/{{pacienteId}}
-Accept: application/json
-
-###
-
-### 9. Error 404 - ID inexistente
-# Esperado: 404 Not Found
-GET {{baseUrl}}/api/pacientes/999999
-Accept: application/json
-
-###
-
-### 10. Error 400 - fecha de nacimiento futura
-# Esperado: 400 Bad Request
+### 8. POST con CIUDADANO -> 403 fail
 POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenCiudadano}}
 Content-Type: application/json
-Accept: application/json
 
 {
-  "dni": "72584932",
-  "nombre": "Paciente Futuro",
-  "fechaNacimiento": "2099-01-01",
-  "hemoglobina": 11.5
+  "dni": "{{dni}}",
+  "nombre": "Registro no permitido",
+  "fechaNacimiento": "2016-04-30",
+  "hemoglobina": 12.4
 }
 
-###
-
-### 11. Error 400 - fecha de nacimiento faltante
-# Esperado: 400 Bad Request
+### 9. @Valid incorrecto -> 400 fail con campos
 POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
 Content-Type: application/json
+
+{
+  "dni": "",
+  "nombre": "",
+  "fechaNacimiento": "2999-01-01",
+  "hemoglobina": -1
+}
+
+### 10a. Preparar DNI duplicado: recrear tras el DELETE del paso 7
+# Esperado: 201. Ejecutar una sola vez antes del paso 10b.
+# @name prepararDuplicado
+POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
+Content-Type: application/json
+
+{
+  "dni": "{{dni}}",
+  "nombre": "Paciente Demo Duplicado",
+  "fechaNacimiento": "2016-04-30",
+  "hemoglobina": 12.4
+}
+
+### 10b. DNI duplicado -> 409 fail
+POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
+Content-Type: application/json
+
+{
+  "dni": "{{dni}}",
+  "nombre": "Intento Duplicado",
+  "fechaNacimiento": "2016-04-30",
+  "hemoglobina": 12.4
+}
+
+### 11. Paciente inexistente -> 404 fail
+# Usa el id eliminado en el paso 7.
+GET {{baseUrl}}/api/pacientes/{{pacienteCreadoId}}
+Authorization: Bearer {{tokenSalud}}
 Accept: application/json
+
+### 12. CIUDADANO puede consultar su identidad -> 200 success
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{tokenCiudadano}}
+
+### 13. CIUDADANO no puede consultar pacientes -> 403 fail
+GET {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenCiudadano}}
+
+### 14. CIUDADANO no puede actualizar -> 403 fail
+PUT {{baseUrl}}/api/pacientes/{{pacienteId}}
+Authorization: Bearer {{tokenCiudadano}}
+Content-Type: application/json
+
+{
+  "dni": "{{dni}}",
+  "nombre": "Actualización no permitida",
+  "fechaNacimiento": "2016-04-30",
+  "hemoglobina": 12.4
+}
+
+### 15. CIUDADANO no puede eliminar -> 403 fail
+DELETE {{baseUrl}}/api/pacientes/{{pacienteId}}
+Authorization: Bearer {{tokenCiudadano}}
+
+### 16. Token inválido -> 401 fail
+GET {{baseUrl}}/api/pacientes
+Authorization: Bearer token-invalido
+
+### 17. CORS preflight Angular -> 200
+OPTIONS {{baseUrl}}/api/pacientes
+Origin: http://localhost:4200
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: Authorization,Content-Type
+
+### 18. Consulta por ID (variable original conservada)
+# Cambie pacienteId por un id existente; de lo contrario devuelve 404 fail.
+GET {{baseUrl}}/api/pacientes/{{pacienteId}}
+Authorization: Bearer {{tokenSalud}}
+
+### 19. Búsqueda por DNI (Semana 4)
+GET {{baseUrl}}/api/pacientes/dni/{{dni}}
+Authorization: Bearer {{tokenSalud}}
+
+### 20. Búsqueda JPQL por nombre (Semana 4)
+GET {{baseUrl}}/api/pacientes/buscar?nombre=Paciente
+Authorization: Bearer {{tokenSalud}}
+
+### 21. NamedQuery por hemoglobina (Semana 4)
+GET {{baseUrl}}/api/pacientes/hemoglobina-menor-a?valor=13
+Authorization: Bearer {{tokenSalud}}
+
+### 22. Fecha de nacimiento faltante -> 400 fail
+POST {{baseUrl}}/api/pacientes
+Authorization: Bearer {{tokenSalud}}
+Content-Type: application/json
 
 {
   "dni": "72584933",
@@ -110,24 +190,10 @@ Accept: application/json
   "hemoglobina": 11.5
 }
 
-###
+### 23. DNI inexistente -> 404 fail
+GET {{baseUrl}}/api/pacientes/dni/no-existe-demo
+Authorization: Bearer {{tokenSalud}}
 
-### 12. Error 404 - DNI inexistente
-# Esperado: 404 Not Found
-GET {{baseUrl}}/api/pacientes/dni/99999999
-Accept: application/json
-
-###
-
-### 13. Error 409 - DNI duplicado
-# Esperado: 409 Conflict si ya se ejecutó la creación del punto 1
-POST {{baseUrl}}/api/pacientes
-Content-Type: application/json
-Accept: application/json
-
-{
-  "dni": "{{dni}}",
-  "nombre": "Paciente Duplicado",
-  "fechaNacimiento": "2000-01-01",
-  "hemoglobina": 12.0
-}
+### 24. Limpieza del registro creado en el paso 10a
+DELETE {{baseUrl}}/api/pacientes/{{prepararDuplicado.response.body.$.data.id}}
+Authorization: Bearer {{tokenSalud}}

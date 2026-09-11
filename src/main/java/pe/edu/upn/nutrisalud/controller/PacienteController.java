@@ -1,6 +1,9 @@
 package pe.edu.upn.nutrisalud.controller;
 
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import java.net.URI;
+import pe.edu.upn.nutrisalud.dto.JSend;
+import pe.edu.upn.nutrisalud.exception.PacienteNoEncontradoException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +18,6 @@ import pe.edu.upn.nutrisalud.entity.Paciente;
 import pe.edu.upn.nutrisalud.service.PacienteService;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/pacientes")
@@ -28,56 +30,53 @@ public class PacienteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Paciente>> listarPacientes() {
-        return ResponseEntity.ok(pacienteService.listarPacientes());
+    public ResponseEntity<JSend<List<Paciente>>> listarPacientes() {
+        return ResponseEntity.ok(JSend.success(pacienteService.listarPacientes()));
     }
 
     @PostMapping
-    public ResponseEntity<Paciente> registrarPaciente(@RequestBody Paciente paciente) {
+    public ResponseEntity<JSend<Paciente>> registrarPaciente(@Valid @RequestBody Paciente paciente) {
         Paciente pacienteCreado = pacienteService.registrarPaciente(paciente);
-        return ResponseEntity.status(HttpStatus.CREATED).body(pacienteCreado);
+        return ResponseEntity.created(URI.create("/api/pacientes/" + pacienteCreado.getId()))
+                .body(JSend.success(pacienteCreado));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Paciente> buscarPorId(@PathVariable Long id) {
-        return pacienteService.buscarPorId(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<JSend<Paciente>> buscarPorId(@PathVariable long id) {
+        return ResponseEntity.ok(JSend.success(pacienteService.buscarPorId(id)
+                .orElseThrow(PacienteNoEncontradoException::new)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Paciente> actualizarPaciente(
-            @PathVariable Long id,
-            @RequestBody Paciente paciente) {
-        return pacienteService.actualizarPaciente(id, paciente)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<JSend<Paciente>> actualizarPaciente(
+            @PathVariable long id,
+            @Valid @RequestBody Paciente paciente) {
+        return ResponseEntity.ok(JSend.success(pacienteService.actualizarPaciente(id, paciente)
+                .orElseThrow(PacienteNoEncontradoException::new)));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarPaciente(@PathVariable Long id) {
+    public ResponseEntity<JSend<JSend.Message>> eliminarPaciente(@PathVariable long id) {
         if (!pacienteService.eliminarPaciente(id)) {
-            return ResponseEntity.notFound().build();
+            throw new PacienteNoEncontradoException();
         }
-        return ResponseEntity.noContent().build();
+        // HTTP 200 permite devolver JSend; HTTP 204 no admite cuerpo.
+        return ResponseEntity.ok(JSend.success(new JSend.Message("Paciente eliminado")));
     }
 
     @GetMapping("/dni/{dni}")
-    public ResponseEntity<Paciente> buscarPorDni(@PathVariable String dni) {
-        Optional<Paciente> paciente = pacienteService.buscarPorDni(dni);
-        if (paciente.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(paciente.get());
+    public ResponseEntity<JSend<Paciente>> buscarPorDni(@PathVariable String dni) {
+        return ResponseEntity.ok(JSend.success(pacienteService.buscarPorDni(dni)
+                .orElseThrow(PacienteNoEncontradoException::new)));
     }
 
     @GetMapping("/buscar")
-    public ResponseEntity<List<Paciente>> buscarPorNombre(@RequestParam("nombre") String nombre) {
-        return ResponseEntity.ok(pacienteService.buscarPorNombre(nombre));
+    public ResponseEntity<JSend<List<Paciente>>> buscarPorNombre(@RequestParam("nombre") String nombre) {
+        return ResponseEntity.ok(JSend.success(pacienteService.buscarPorNombre(nombre)));
     }
 
     @GetMapping("/hemoglobina-menor-a")
-    public ResponseEntity<List<Paciente>> buscarPorHemoglobinaMenorA(@RequestParam("valor") Double valor) {
-        return ResponseEntity.ok(pacienteService.buscarPorHemoglobinaMenorA(valor));
+    public ResponseEntity<JSend<List<Paciente>>> buscarPorHemoglobinaMenorA(@RequestParam("valor") Double valor) {
+        return ResponseEntity.ok(JSend.success(pacienteService.buscarPorHemoglobinaMenorA(valor)));
     }
 }

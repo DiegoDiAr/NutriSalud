@@ -1,6 +1,9 @@
 package pe.edu.upn.nutrisalud.decorator;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterAll;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -28,10 +31,14 @@ class PacienteValidationDecoratorTest {
     private PacienteService servicioDecorado;
 
     private PacienteValidationDecorator decorator;
+    private static final ValidatorFactory VALIDATORS = Validation.buildDefaultValidatorFactory();
+
+    @AfterAll
+    static void cerrarValidator() { VALIDATORS.close(); }
 
     @BeforeEach
     void setUp() {
-        decorator = new PacienteValidationDecorator(servicioDecorado);
+        decorator = new PacienteValidationDecorator(servicioDecorado, VALIDATORS.getValidator());
     }
 
     @Test

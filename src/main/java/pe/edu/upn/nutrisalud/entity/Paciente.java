@@ -1,6 +1,12 @@
 package pe.edu.upn.nutrisalud.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -31,15 +37,24 @@ public class Paciente {
     private Long id;
 
     @Column(name = "dni", nullable = false, length = 20)
+    @NotBlank(message = "El DNI es obligatorio")
+    @Size(max = 20, message = "El DNI admite hasta 20 caracteres")
     private String dni;
 
     @Column(name = "nombre", nullable = false, length = 120)
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(max = 120, message = "El nombre admite hasta 120 caracteres")
     private String nombre;
 
     @Column(name = "fecha_nacimiento", nullable = false)
+    @NotNull(message = "La fecha de nacimiento es obligatoria")
+    @PastOrPresent(message = "La fecha de nacimiento no puede ser futura")
     private LocalDate fechaNacimiento;
 
     @Column(name = "hemoglobina", nullable = false)
+    @NotNull(message = "La hemoglobina es obligatoria")
+    @DecimalMin(value = "0", inclusive = false, message = "La hemoglobina debe ser mayor que cero")
+    @DecimalMax(value = "1.7976931348623157E308", message = "La hemoglobina debe ser finita")
     private Double hemoglobina;
 
     public Paciente() {

@@ -7,16 +7,19 @@ import pe.edu.upn.nutrisalud.entity.Paciente;
 import pe.edu.upn.nutrisalud.exception.PacienteInvalidoException;
 import pe.edu.upn.nutrisalud.service.PacienteService;
 
-import java.time.LocalDate;
+import jakarta.validation.Validator;
 import java.util.Optional;
 
 @Primary
 @Service
 public class PacienteValidationDecorator extends PacienteServiceDecorator {
 
+    private final Validator validator;
+
     public PacienteValidationDecorator(
-            @Qualifier("pacienteServiceImpl") PacienteService servicioDecorado) {
+            @Qualifier("pacienteServiceImpl") PacienteService servicioDecorado, Validator validator) {
         super(servicioDecorado);
+        this.validator = validator;
     }
 
     @Override
@@ -26,21 +29,14 @@ public class PacienteValidationDecorator extends PacienteServiceDecorator {
     }
 
     @Override
-    public Optional<Paciente> actualizarPaciente(Long id, Paciente paciente) {
+    public Optional<Paciente> actualizarPaciente(long id, Paciente paciente) {
         validarPaciente(paciente);
         return super.actualizarPaciente(id, paciente);
     }
 
     private void validarPaciente(Paciente paciente) {
-        if (paciente == null
-                || paciente.getDni() == null
-                || paciente.getDni().isBlank()
-                || paciente.getNombre() == null
-                || paciente.getNombre().isBlank()
-                || paciente.getFechaNacimiento() == null
-                || paciente.getFechaNacimiento().isAfter(LocalDate.now())
-                || paciente.getHemoglobina() == null
-                || paciente.getHemoglobina() <= 0) {
+        // Reutiliza las reglas de @Valid para llamadas al servicio fuera de HTTP.
+        if (paciente == null || !validator.validate(paciente).isEmpty()) {
             throw new PacienteInvalidoException("Datos del paciente no válidos");
         }
     }

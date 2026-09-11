@@ -7,7 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pe.edu.upn.nutrisalud.entity.Paciente;
-import pe.edu.upn.nutrisalud.exception.PacienteInvalidoException;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.TestPropertySource;
+import pe.edu.upn.nutrisalud.security.*;
 import pe.edu.upn.nutrisalud.service.PacienteService;
 
 import java.time.LocalDate;
@@ -27,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(PacienteController.class)
 @AutoConfigureMockMvc
+@Import({SecurityConfig.class, SecurityResponseHandler.class})
+@TestPropertySource(properties = "security.cors.allowed-origins=http://localhost:4200")
+@WithMockUser(roles = "PERSONAL_SALUD")
 class PacienteControllerIntegrationTest {
 
     private static final LocalDate FECHA_NACIMIENTO = LocalDate.of(2016, 8, 26);
@@ -46,13 +52,19 @@ class PacienteControllerIntegrationTest {
     @MockitoBean
     private PacienteService pacienteService;
 
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UsuarioDetailsService users;
+
     @Test
     void getPacientesDevuelve200YListaVacia() throws Exception {
         when(pacienteService.listarPacientes()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/pacientes"))
                 .andExpect(status().isOk())
-                .andExpect(content().json("[]"));
+                .andExpect(content().json("{\"status\":\"success\",\"data\":[]}"));
     }
 
     @Test
@@ -64,13 +76,13 @@ class PacienteControllerIntegrationTest {
                         .contentType("application/json")
                         .content(PACIENTE_VALIDO))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.dni").value("74859632"))
-                .andExpect(jsonPath("$.nombre").value("Maria Lopez"))
-                .andExpect(jsonPath("$.fechaNacimiento").value("2016-08-26"))
-                .andExpect(jsonPath("$.edad").value(
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.dni").value("74859632"))
+                .andExpect(jsonPath("$.data.nombre").value("Maria Lopez"))
+                .andExpect(jsonPath("$.data.fechaNacimiento").value("2016-08-26"))
+                .andExpect(jsonPath("$.data.edad").value(
                         Period.between(FECHA_NACIMIENTO, LocalDate.now()).getYears()))
-                .andExpect(jsonPath("$.hemoglobina").value(10.5));
+                .andExpect(jsonPath("$.data.hemoglobina").value(10.5));
     }
 
     @Test
@@ -86,9 +98,9 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].dni").value("74859632"))
-                .andExpect(jsonPath("$[0].nombre").value("Maria Lopez"));
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.data[0].dni").value("74859632"))
+                .andExpect(jsonPath("$.data[0].nombre").value("Maria Lopez"));
     }
 
     @Test
@@ -101,14 +113,12 @@ class PacienteControllerIntegrationTest {
                 }
                 """;
 
-        when(pacienteService.registrarPaciente(any(Paciente.class)))
-                .thenThrow(new PacienteInvalidoException("Datos del paciente no válidos"));
-
         mockMvc.perform(post("/api/pacientes")
                         .contentType("application/json")
                         .content(pacienteInvalido))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Datos del paciente no válidos"));
+                .andExpect(jsonPath("$.status").value("fail"))
+                .andExpect(jsonPath("$.data.fechaNacimiento").exists());
     }
 
     @Test
@@ -122,14 +132,12 @@ class PacienteControllerIntegrationTest {
                 }
                 """;
 
-        when(pacienteService.registrarPaciente(any(Paciente.class)))
-                .thenThrow(new PacienteInvalidoException("Datos del paciente no válidos"));
-
         mockMvc.perform(post("/api/pacientes")
                         .contentType("application/json")
                         .content(pacienteConFechaFutura))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Datos del paciente no válidos"));
+                .andExpect(jsonPath("$.status").value("fail"))
+                .andExpect(jsonPath("$.data.fechaNacimiento").exists());
     }
 
     @Test
@@ -139,8 +147,8 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes/dni/74859632"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.dni").value("74859632"))
-                .andExpect(jsonPath("$.nombre").value("Maria Lopez"));
+                .andExpect(jsonPath("$.data.dni").value("74859632"))
+                .andExpect(jsonPath("$.data.nombre").value("Maria Lopez"));
     }
 
     @Test
@@ -158,8 +166,8 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.dni").value("74859632"));
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.dni").value("74859632"));
     }
 
     @Test
@@ -188,8 +196,8 @@ class PacienteControllerIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.nombre").value("Maria Actualizada"));
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.nombre").value("Maria Actualizada"));
     }
 
     @Test
@@ -204,11 +212,13 @@ class PacienteControllerIntegrationTest {
     }
 
     @Test
-    void deletePacienteExistenteDevuelve204() throws Exception {
+    void deletePacienteExistenteDevuelve200ConJSend() throws Exception {
         when(pacienteService.eliminarPaciente(1L)).thenReturn(true);
 
         mockMvc.perform(delete("/api/pacientes/1"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"))
+                .andExpect(jsonPath("$.data.message").value("Paciente eliminado"));
     }
 
     @Test
@@ -226,7 +236,7 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes/buscar").param("nombre", "Maria"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].nombre").value("Maria Lopez"));
+                .andExpect(jsonPath("$.data[0].nombre").value("Maria Lopez"));
     }
 
     @Test
@@ -236,6 +246,6 @@ class PacienteControllerIntegrationTest {
 
         mockMvc.perform(get("/api/pacientes/hemoglobina-menor-a").param("valor", "12"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].hemoglobina").value(10.5));
+                .andExpect(jsonPath("$.data[0].hemoglobina").value(10.5));
     }
 }

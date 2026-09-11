@@ -43,12 +43,12 @@ public class PacienteServiceImpl implements PacienteService {
     }
 
     @Override
-    public Optional<Paciente> buscarPorId(Long id) {
+    public Optional<Paciente> buscarPorId(long id) {
         return pacienteRepository.findById(id);
     }
 
     @Override
-    public Optional<Paciente> actualizarPaciente(Long id, Paciente paciente) {
+    public Optional<Paciente> actualizarPaciente(long id, Paciente paciente) {
         return pacienteRepository.findById(id).map(pacienteExistente -> {
             Paciente datosActualizados = pacienteFactory.crearPaciente(
                     paciente.getDni(),
@@ -72,7 +72,7 @@ public class PacienteServiceImpl implements PacienteService {
     }
 
     @Override
-    public boolean eliminarPaciente(Long id) {
+    public boolean eliminarPaciente(long id) {
         if (!pacienteRepository.existsById(id)) {
             return false;
         }

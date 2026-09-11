@@ -1,5 +1,7 @@
 # Semana 4 — Spring Data JPA y gestión ágil
 
+> Evolución en Semana 5: se conservan las funcionalidades de este documento, ahora protegidas con JWT y respuestas JSend. DELETE devuelve 200 con cuerpo en lugar del 204 de esta entrega histórica. Consulta [SEMANA5.md](SEMANA5.md).
+
 ## Product Backlog
 
 | ID | Historia de usuario | Prioridad | Estado |

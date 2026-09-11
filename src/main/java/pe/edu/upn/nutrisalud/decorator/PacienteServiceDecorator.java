@@ -25,17 +25,17 @@ public abstract class PacienteServiceDecorator implements PacienteService {
     }
 
     @Override
-    public Optional<Paciente> buscarPorId(Long id) {
+    public Optional<Paciente> buscarPorId(long id) {
         return servicioDecorado.buscarPorId(id);
     }
 
     @Override
-    public Optional<Paciente> actualizarPaciente(Long id, Paciente paciente) {
+    public Optional<Paciente> actualizarPaciente(long id, Paciente paciente) {
         return servicioDecorado.actualizarPaciente(id, paciente);
     }
 
     @Override
-    public boolean eliminarPaciente(Long id) {
+    public boolean eliminarPaciente(long id) {
         return servicioDecorado.eliminarPaciente(id);
     }
 

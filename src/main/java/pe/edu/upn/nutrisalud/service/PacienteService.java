@@ -11,11 +11,11 @@ public interface PacienteService {
 
     Paciente registrarPaciente(Paciente paciente);
 
-    Optional<Paciente> buscarPorId(Long id);
+    Optional<Paciente> buscarPorId(long id);
 
-    Optional<Paciente> actualizarPaciente(Long id, Paciente paciente);
+    Optional<Paciente> actualizarPaciente(long id, Paciente paciente);
 
-    boolean eliminarPaciente(Long id);
+    boolean eliminarPaciente(long id);
 
     Optional<Paciente> buscarPorDni(String dni);
 
